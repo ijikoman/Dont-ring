@@ -1,5 +1,6 @@
 /* DON'T RING! Web版スタイル（対面2人UI） */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { height: 100%; margin: 0; }
 body {
     position: fixed; inset: 0; overflow: hidden;
@@ -9,7 +10,7 @@ body {
 }
 button { font-family: inherit; cursor: pointer; }
 .hidden { display: none !important; }
-.screen { position: fixed; inset: 0; }
+.screen { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; }
 
 /* ---------- 共通ボタン ---------- */
 .menu-btn {
@@ -69,10 +70,10 @@ button { font-family: inherit; cursor: pointer; }
     overscroll-behavior: none;
 }
 .half { flex: 2 2 0; min-height: 0; position: relative; container-type: size; }
-#half-top .half-inner { transform: rotate(180deg); }
+#half-top .half-inner { transform: rotate(180deg); padding-bottom: calc(12px + env(safe-area-inset-top)); }
 .half-inner {
     height: 100%; display: flex; flex-direction: column; align-items: center;
-    padding: 6px calc(10px + env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-right));
+    padding: 6px calc(10px + env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-right));
 }
 .instruction {
     margin: 4px 0 0; min-height: 1.35em; text-align: center;
@@ -96,11 +97,11 @@ button { font-family: inherit; cursor: pointer; }
 }
 .attack-count {
     margin: 2px 0 0; font-size: clamp(22px, 5.6vw, 32px); font-size: clamp(17px, 2.7dvh, 32px);
-    font-weight: 800; color: #ffd98a;
+    font-weight: 800; color: #ffd98a; line-height: 1.2;
     min-height: 1.3em; text-align: center;
 }
 .role-label {
-    margin: 0; padding-bottom: 2px; text-align: center;
+    margin: 0; padding-bottom: 2px; text-align: center; line-height: 1.25;
     font-size: clamp(24px, 6vw, 34px); font-size: clamp(18px, 3.2dvh, 34px); font-weight: 800; color: #fff; flex: none;
 }
 
@@ -162,9 +163,11 @@ button { font-family: inherit; cursor: pointer; }
     width: min(88vw, 560px); height: min(100%, 460px); overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     border-radius: 30px; border: 5px solid transparent;
-    transition: background .12s, border-color .12s;
+    /* 色の切り替えは即時（遅いと「反応が悪い」と感じるため）。押下感はtransformで出す */
+    transition: transform .05s ease-out;
     touch-action: none;
 }
+.defense-pad.pressed { transform: scale(.985); filter: brightness(1.15); }
 .defense-pad.held { background: linear-gradient(#24506f, #16334a); border-color: #8fd8ff; color: #cdeeff; }
 .defense-pad.open { background: linear-gradient(#8a352a, #5e1f1a); border-color: #ff8c6e; color: #ffb59f; }
 .defense-pad .shield { width: min(28vw, 118px); height: auto; flex: none; }
@@ -201,7 +204,7 @@ button { font-family: inherit; cursor: pointer; }
 #center-band.countdown-mode .hud-cluster { opacity: 0; }
 .countdown-num {
     position: absolute; left: 50%; transform: translateX(-50%);
-    margin: 0; font-size: clamp(84px, 20vh, 160px); font-size: clamp(48px, 10.5dvh, 160px); font-weight: 800; line-height: 1;
+    margin: 0; font-size: clamp(64px, 16vh, 120px); font-size: clamp(44px, 8dvh, 120px); font-weight: 800; line-height: 1;
     color: #ffd95e; text-shadow: 0 4px 18px rgba(0,0,0,.55);
     opacity: 0; pointer-events: none;
 }
@@ -232,7 +235,10 @@ button { font-family: inherit; cursor: pointer; }
 @media (max-height: 760px) {
     /* 中央帯を少し広げ、上下HUDが重ならないようにする */
     #center-band { flex: 1.3 1 0; }
-    .half-inner { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+    .half-inner { padding-top: 2px; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #half-top .half-inner { padding-bottom: calc(10px + env(safe-area-inset-top)); }
+    .bell { width: min(78vw, 400px); }
+    @supports (width: 1cqh) { .bell { width: min(88cqw, 48cqh); } }
     .instruction { margin-top: 2px; }
     .ready-btn { min-height: clamp(46px, 6.5dvh, 54px); padding: 8px 26px; }
     .pad-progress { height: 14px; margin-top: 4px; }
@@ -249,4 +255,16 @@ button { font-family: inherit; cursor: pointer; }
     .step-btn { width: 52px; height: 50px; font-size: 26px; }
     .step-value { min-width: 86px; font-size: 19px; }
     .game-title { font-size: clamp(36px, 11vw, 74px); }
+}
+
+/* 横画面では対面レイアウトが成立しないため、縦向きを促す */
+#rotate-overlay {
+    display: none; position: fixed; inset: 0; z-index: 80;
+    background: #101c26; color: #fff;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+}
+.rotate-msg { font-size: clamp(22px, 6vw, 34px); font-weight: 800; line-height: 1.6; margin: 0; }
+@media (orientation: landscape) and (max-height: 600px) {
+    #rotate-overlay { display: flex; }
+    #screen-battle { visibility: hidden; }
 }

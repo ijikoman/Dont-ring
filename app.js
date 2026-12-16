@@ -15,6 +15,8 @@
     const $ = (id) => document.getElementById(id);
     const clamp01 = (v) => Math.max(0, Math.min(1, v));
     const nowMs = () => Math.round(window.performance.now());
+    // 同じ値を毎フレーム書き直すとレイアウトが無効化され、指の移動時の判定が重くなるため、変更時のみ更新する
+    function setText(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
 
     // ---------------- 設定保存 ----------------
     const STORE_KEY = 'dontring.settings.v1';
@@ -258,6 +260,7 @@
         hud.countdownBottom.textContent = '';
         hud.countdownTop.textContent = '';
         refreshBattle(nowMs());
+        refreshRects();
     }
 
     function goHome() {
@@ -286,6 +289,7 @@
         tracked.clear();
         setBellPressed(PhysicalSide.Bottom, false);
         setBellPressed(PhysicalSide.Top, false);
+        clearPadPressed();
         drainAndHandle();
     }
     document.addEventListener('visibilitychange', () => { if (document.hidden) interruptNow('Backgrounded'); });
@@ -299,10 +303,15 @@
             h.roleLabel.textContent = isAtk ? '攻撃側：ベルを押せ！' : '防御側：押し続けて守れ！';
             if (!isAtk) h.readyBtn.classList.add('hidden');
             h.bell.classList.remove('pressed', 'defense-open');
+            h.defensePad.classList.remove('pressed');
         });
     }
 
     function setBellPressed(side, on) { halves[side].bell.classList.toggle('pressed', on); }
+    function clearPadPressed() {
+        halfBottom.defensePad.classList.remove('pressed');
+        halfTop.defensePad.classList.remove('pressed');
+    }
     function flashSuccess(side) {
         const ring = halves[side].bellRing;
         ring.classList.remove('flash');
@@ -311,27 +320,46 @@
     }
 
     // ---------------- 入力分類・追跡 ----------------
-    function insideRect(el, x, y) {
-        if (!el || el.classList.contains('hidden')) return false;
+    // 矩形キャッシュ: pointermove毎にgetBoundingClientRectを呼ぶと強制リフローが走り反応が鈍るため、
+    // フレーム毎にまとめて読み直した矩形で判定する。
+    let rectCache = null;
+    function readRect(el) {
+        if (!el || el.classList.contains('hidden')) return null;
         const r = el.getBoundingClientRect();
-        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+    }
+    function halfRects(h) {
+        return {
+            ready: readRect(h.readyBtn), bellZone: readRect(h.bellZone),
+            defenseZone: readRect(h.defenseZone), defensePad: readRect(h.defensePad)
+        };
+    }
+    function refreshRects() {
+        rectCache = { battle: readRect(battleEl), Bottom: halfRects(halfBottom), Top: halfRects(halfTop) };
+    }
+    function insideRect(rect, x, y) {
+        return !!rect && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
     }
     function classify(x, y) {
-        const rect = battleEl.getBoundingClientRect();
-        const ny = rect.height > 0 ? (y - rect.top) / rect.height : 0.5;
+        if (!rectCache) refreshRects();
+        const rect = rectCache.battle;
+        const ny = rect && rect.height > 0 ? (y - rect.top) / rect.height : 0.5;
         // Web座標は上が原点（clientY小さい=画面上）。Unity版の「下原点」と逆になるため注意。
         if (ny > 0.40 && ny < 0.60) return { kind: 'none', side: ny < 0.5 ? PhysicalSide.Top : PhysicalSide.Bottom, dead: true };
         const side = ny < 0.5 ? PhysicalSide.Top : PhysicalSide.Bottom;
-        const half = halves[side];
+        const hr = rectCache[side];
         if (!engine || !isInputPhase(engine.Phase)) return { kind: 'none', side };
         if (side === engine.AttackerSide) {
-            if (engine.Phase === GamePhase.Ready && insideRect(half.readyBtn, x, y)) return { kind: 'ready', side };
-            if (insideRect(half.bellZone, x, y)) return { kind: 'attack', side };
+            if (engine.Phase === GamePhase.Ready && insideRect(hr.ready, x, y)) return { kind: 'ready', side };
+            if (insideRect(hr.bellZone, x, y)) return { kind: 'attack', side };
         } else {
-            if (insideRect(half.defensePad, x, y)) return { kind: 'defense', side };
+            // 防御の当たり判定はパッド画像だけでなくゾーン全体にする（縁を押しても反応するように）
+            if (insideRect(hr.defenseZone, x, y)) return { kind: 'defense', side };
         }
         return { kind: 'none', side };
     }
+    window.addEventListener('resize', () => { rectCache = null; });
+    window.addEventListener('orientationchange', () => { rectCache = null; });
 
     battleEl.addEventListener('pointerdown', (e) => {
         audio.unlock();
@@ -345,6 +373,7 @@
             engine.attackerTouchDown(e.pointerId, c.side, nowMs());
         } else if (c.kind === 'defense') {
             try { battleEl.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+            halves[c.side].defensePad.classList.add('pressed');
             engine.defenderTouchDown(e.pointerId, c.side, nowMs());
         } else if (c.kind === 'ready') {
             engine.attackerReady(nowMs());
@@ -356,7 +385,9 @@
     battleEl.addEventListener('pointermove', (e) => {
         const t = tracked.get(e.pointerId);
         if (!t || t.kind !== 'defense' || !engine) return;
-        if (!insideRect(halves[t.side].defensePad, e.clientX, e.clientY)) {
+        if (!rectCache) refreshRects();
+        if (!insideRect(rectCache[t.side].defenseZone, e.clientX, e.clientY)) {
+            halves[t.side].defensePad.classList.remove('pressed');
             engine.defenderPointerExited(e.pointerId, nowMs());
             t.kind = 'none'; // 新規接触まで再取得しない
             drainAndHandle();
@@ -371,6 +402,7 @@
             setBellPressed(t.side, false);
             engine.attackerTouchUp(e.pointerId, nowMs());
         } else if (t.kind === 'defense') {
+            halves[t.side].defensePad.classList.remove('pressed');
             engine.defenderTouchUp(e.pointerId, nowMs());
         }
         drainAndHandle();
@@ -383,6 +415,7 @@
             tracked.clear();
             setBellPressed(PhysicalSide.Bottom, false);
             setBellPressed(PhysicalSide.Top, false);
+            clearPadPressed();
             engine.interrupt('TouchCanceled', nowMs());
             drainAndHandle();
         }
@@ -441,6 +474,7 @@
                 vibrate(ev.winner === RoundWinner.Attacker ? 90 : 45);
                 setBellPressed(PhysicalSide.Bottom, false);
                 setBellPressed(PhysicalSide.Top, false);
+                clearPadPressed();
                 pendingResultAt = ev.timeMs + 1100;
                 resultShown = false;
                 break;
@@ -450,6 +484,7 @@
                 overlays.interrupt.classList.remove('hidden');
                 setBellPressed(PhysicalSide.Bottom, false);
                 setBellPressed(PhysicalSide.Top, false);
+                clearPadPressed();
                 break;
         }
     }
@@ -521,11 +556,11 @@
     function refreshHalf(h, now) {
         const isAtk = h.side === engine.AttackerSide;
         if (isAtk) {
-            h.attackCount.textContent = '残り攻撃 ' + engine.AttacksRemaining + ' 回';
+            setText(h.attackCount, '残り攻撃 ' + engine.AttacksRemaining + ' 回');
             h.bell.classList.toggle('defense-open', engine.IsDefenseOpen);
             h.readyBtn.classList.toggle('hidden', engine.Phase !== GamePhase.Ready);
             h.readyBtn.classList.toggle('is-ready', engine.AttackerReadyFlag);
-            h.instruction.textContent = attackerInstruction();
+            setText(h.instruction, attackerInstruction());
         } else {
             const st = engine.DefenseState;
             const held = st === DefenseState.Held;
@@ -539,17 +574,21 @@
             if (engine.Phase === GamePhase.Ready) { label = engine.DefenderReadyHeld ? '準備OK！' : '押さえて！'; override = true; }
             else if (engine.Phase === GamePhase.Countdown) { label = '離すな！'; override = true; }
             if (label === null) label = held ? '守り中' : '開いている！';
-            h.padState.textContent = label;
+            setText(h.padState, label);
             h.padState.classList.toggle('cue', override);
-            h.padCount.textContent = '解除 ' + engine.ObligationsCompleted + ' / ' + engine.ObligationsRequired;
+            setText(h.padCount, '解除 ' + engine.ObligationsCompleted + ' / ' + engine.ObligationsRequired);
 
             let prog = 0;
             if (st === DefenseState.OpenLocked) {
                 const total = engine.Settings.MinReleaseMs;
                 prog = total > 0 ? clamp01(1 - (engine.DefenseUnlockAtMs - now) / total) : 1;
             }
-            h.progressFill.style.width = (prog * 100).toFixed(1) + '%';
-            h.instruction.textContent = defenderInstruction();
+            const pct = String(Math.round(prog * 100));
+            if (h.progressFill.dataset.pct !== pct) {
+                h.progressFill.dataset.pct = pct;
+                h.progressFill.style.width = pct + '%';
+            }
+            setText(h.instruction, defenderInstruction());
         }
     }
 
@@ -572,12 +611,12 @@
                 roundText += '（先攻：' + first + ' 攻撃3回）';
             }
         }
-        hud.timerBottom.textContent = timerText;
-        hud.timerTop.textContent = timerText;
-        hud.scoreBottom.textContent = scoreText;
-        hud.scoreTop.textContent = scoreText;
-        hud.roundBottom.textContent = roundText;
-        hud.roundTop.textContent = roundText;
+        setText(hud.timerBottom, timerText);
+        setText(hud.timerTop, timerText);
+        setText(hud.scoreBottom, scoreText);
+        setText(hud.scoreTop, scoreText);
+        setText(hud.roundBottom, roundText);
+        setText(hud.roundTop, roundText);
 
         refreshHalf(halfBottom, now);
         refreshHalf(halfTop, now);
@@ -588,8 +627,8 @@
             const remain = engine.countdownRemainingMs(now);
             const sec = remain <= 0 ? 0 : Math.ceil(remain / 1000);
             const txt = sec > 0 ? String(sec) : '';
-            hud.countdownBottom.textContent = txt;
-            hud.countdownTop.textContent = txt;
+            setText(hud.countdownBottom, txt);
+            setText(hud.countdownTop, txt);
             if (sec >= 1 && sec !== lastCountdownSec) {
                 lastCountdownSec = sec;
                 audio.play('beepLow', 0.85);
@@ -605,6 +644,7 @@
         if (engine && isInputPhase(engine.Phase)) engine.tick(now);
         drainAndHandle();
         refreshBattle(now);
+        refreshRects();
         if (!resultShown && pendingResultAt >= 0 && now >= pendingResultAt &&
             engine && engine.Phase === GamePhase.RoundResult) {
             resultShown = true;
