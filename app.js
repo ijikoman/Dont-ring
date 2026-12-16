@@ -58,9 +58,14 @@
     function vibrate(ms) { if (store.vibration) window.DontRingVibrate(ms); }
     function clickSound() { audio.unlock(); audio.play('click', 0.7); }
 
-    // 最初のジェスチャでAudioContextを解放する（iOS対策）
+    // 最初のジェスチャでAudioContextを解放する（iOS Safari対策）。
+    // iOSではpointerdownだけでは解放されない場合があるため、touchend/clickでも試みる。
     document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
+    document.addEventListener('touchstart', () => audio.unlock(), { capture: true, passive: true });
+    document.addEventListener('touchend', () => audio.unlock(), { capture: true, passive: true });
     document.addEventListener('click', () => audio.unlock(), { capture: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) audio.resumeIfNeeded(); });
+    window.__dontringAudio = audio; // 動作確認用（音声状態の診断に使用）
 
     // ---------------- 画面参照 ----------------
     const screens = {
@@ -149,6 +154,12 @@
         if (store.cue) audio.play('cue');
     });
     $('btn-settings-back').addEventListener('click', () => { clickSound(); showScreen('home'); });
+    $('btn-sound-test').addEventListener('click', () => {
+        audio.unlock();
+        audio.play('bell');
+        vibrate(60);
+        setTimeout(() => audio.play('dull'), 900);
+    });
 
     // ---------------- カスタム画面 ----------------
     const STEP_DEFS = {

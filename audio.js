@@ -47,8 +47,19 @@
         this._unlocked = true;
     };
 
+    /** 停止中（suspended/interrupted）なら再開を試みる。iOSでは中断後にinterrupted状態になることがある。 */
+    DontRingAudio.prototype.resumeIfNeeded = function () {
+        if (this._ctx && this._ctx.state !== 'running') {
+            try {
+                const p = this._ctx.resume();
+                if (p && p.catch) p.catch(function () { /* 音が出なくても続行 */ });
+            } catch (e) { /* 無視 */ }
+        }
+    };
+
     DontRingAudio.prototype.play = function (name, scale) {
         if (!this._ctx || !this._buffers || this._volume <= 0.001) return;
+        this.resumeIfNeeded();
         const buf = this._buffers[name];
         if (!buf) return;
         try {
