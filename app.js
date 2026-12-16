@@ -123,6 +123,7 @@
     let pendingResultAt = -1;
     let resultShown = false;
     let lastCountdownSec = -1;
+    let lastPhase = null;
     let lastMode = MatchMode.Free;
     let lastSettings = DontRingSettings.DEFAULT.clone();
     let lastCustomRounds = 0;
@@ -368,11 +369,9 @@
         const c = classify(e.clientX, e.clientY);
         tracked.set(e.pointerId, c);
         if (c.kind === 'attack') {
-            try { battleEl.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
             setBellPressed(c.side, true);
             engine.attackerTouchDown(e.pointerId, c.side, nowMs());
         } else if (c.kind === 'defense') {
-            try { battleEl.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
             halves[c.side].defensePad.classList.add('pressed');
             engine.defenderTouchDown(e.pointerId, c.side, nowMs());
         } else if (c.kind === 'ready') {
@@ -380,6 +379,7 @@
         }
         if (c.kind !== 'none') e.preventDefault();
         drainAndHandle();
+        if (c.kind === 'defense') refreshHalf(halves[c.side], nowMs()); // 次フレームを待たず即時描画
     });
 
     battleEl.addEventListener('pointermove', (e) => {
@@ -391,6 +391,7 @@
             engine.defenderPointerExited(e.pointerId, nowMs());
             t.kind = 'none'; // 新規接触まで再取得しない
             drainAndHandle();
+            refreshHalf(halves[t.side], nowMs());
         }
     });
 
@@ -406,6 +407,7 @@
             engine.defenderTouchUp(e.pointerId, nowMs());
         }
         drainAndHandle();
+        if (t.kind === 'defense') refreshHalf(halves[t.side], nowMs());
     });
 
     battleEl.addEventListener('pointercancel', (e) => {
@@ -567,13 +569,17 @@
             h.defensePad.classList.toggle('held', held);
             h.defensePad.classList.toggle('open', !held);
             h.defensePad.classList.toggle('locked', st === DefenseState.OpenLocked);
+            // 最低解除時間内でも再押下は受け付けている（復帰は解除時刻）ことを見た目で示す
+            const pending = st === DefenseState.OpenLocked && engine.PendingContactPointerId !== -1;
+            h.defensePad.classList.toggle('pending', pending);
             h.shieldClosed.classList.toggle('hidden', !held);
             h.shieldOpen.classList.toggle('hidden', held);
 
             let label = null, override = false;
             if (engine.Phase === GamePhase.Ready) { label = engine.DefenderReadyHeld ? '準備OK！' : '押さえて！'; override = true; }
             else if (engine.Phase === GamePhase.Countdown) { label = '離すな！'; override = true; }
-            if (label === null) label = held ? '守り中' : '開いている！';
+            if (label === null) label = pending ? 'そのまま押さえて…' : (held ? '守り中' : '開いている！');
+            if (pending) override = true;
             setText(h.padState, label);
             h.padState.classList.toggle('cue', override);
             setText(h.padCount, '解除 ' + engine.ObligationsCompleted + ' / ' + engine.ObligationsRequired);
@@ -586,7 +592,7 @@
             const pct = String(Math.round(prog * 100));
             if (h.progressFill.dataset.pct !== pct) {
                 h.progressFill.dataset.pct = pct;
-                h.progressFill.style.width = pct + '%';
+                h.progressFill.style.transform = 'scaleX(' + prog.toFixed(3) + ')';
             }
             setText(h.instruction, defenderInstruction());
         }
@@ -644,7 +650,10 @@
         if (engine && isInputPhase(engine.Phase)) engine.tick(now);
         drainAndHandle();
         refreshBattle(now);
-        refreshRects();
+        // 矩形はフェーズ遷移時（READYボタンの表示切替でレイアウトが変わる）だけ読み直す。
+        // 毎フレーム読むと強制リフローでフレームが重くなり体感遅延の原因になるため。
+        const ph = engine ? engine.Phase : null;
+        if (ph !== lastPhase) { lastPhase = ph; refreshRects(); }
         if (!resultShown && pendingResultAt >= 0 && now >= pendingResultAt &&
             engine && engine.Phase === GamePhase.RoundResult) {
             resultShown = true;

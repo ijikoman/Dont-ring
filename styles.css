@@ -168,6 +168,8 @@ button { font-family: inherit; cursor: pointer; }
     touch-action: none;
 }
 .defense-pad.pressed { transform: scale(.985); filter: brightness(1.15); }
+.defense-pad.pending { border-color: #ffd166; animation: pendingPulse .28s ease-in-out infinite alternate; }
+@keyframes pendingPulse { from { filter: brightness(1); } to { filter: brightness(1.22); } }
 .defense-pad.held { background: linear-gradient(#24506f, #16334a); border-color: #8fd8ff; color: #cdeeff; }
 .defense-pad.open { background: linear-gradient(#8a352a, #5e1f1a); border-color: #ff8c6e; color: #ffb59f; }
 .defense-pad .shield { width: min(28vw, 118px); height: auto; flex: none; }
@@ -183,7 +185,7 @@ button { font-family: inherit; cursor: pointer; }
     visibility: hidden;
 }
 .defense-pad.locked .pad-progress { visibility: visible; }
-.pad-progress-fill { height: 100%; width: 0%; background: #ffc44d; border-radius: 999px; }
+.pad-progress-fill { height: 100%; width: 100%; background: #ffc44d; border-radius: 999px; transform: scaleX(0); transform-origin: left center; }
 
 /* 中央帯（タイマー・スコア） */
 #center-band {
