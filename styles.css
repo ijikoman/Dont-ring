@@ -68,7 +68,7 @@ button { font-family: inherit; cursor: pointer; }
     -webkit-touch-callout: none;
     overscroll-behavior: none;
 }
-.half { flex: 2 2 0; min-height: 0; position: relative; }
+.half { flex: 2 2 0; min-height: 0; position: relative; container-type: size; }
 #half-top .half-inner { transform: rotate(180deg); }
 .half-inner {
     height: 100%; display: flex; flex-direction: column; align-items: center;
@@ -76,12 +76,13 @@ button { font-family: inherit; cursor: pointer; }
 }
 .instruction {
     margin: 4px 0 0; min-height: 1.35em; text-align: center;
-    font-size: clamp(20px, 5.2vw, 30px); font-weight: 700; color: #d9e6f2;
+    font-size: clamp(20px, 5.2vw, 30px); font-size: clamp(16px, 2.7dvh, 30px);
+    font-weight: 700; color: #d9e6f2;
 }
-.ready-row { height: clamp(62px, 15%, 88px); flex: none; display: flex; align-items: center; justify-content: center; }
+.ready-row { height: auto; padding: 2px 0; flex: none; display: flex; align-items: center; justify-content: center; }
 .ready-btn {
-    min-width: 190px; min-height: 58px; padding: 10px 30px;
-    font-size: clamp(24px, 6vw, 32px); font-weight: 800; color: #fff; letter-spacing: .06em;
+    min-width: 190px; min-height: 58px; min-height: clamp(48px, 7dvh, 58px); padding: 10px 30px;
+    font-size: clamp(24px, 6vw, 32px); font-size: clamp(21px, 3dvh, 32px); font-weight: 800; color: #fff; letter-spacing: .06em;
     background: linear-gradient(#d64536, #a82318);
     border: none; border-radius: 999px; touch-action: none;
     box-shadow: 0 5px 0 rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.3);
@@ -91,19 +92,23 @@ button { font-family: inherit; cursor: pointer; }
 .bell-zone, .defense-zone {
     flex: 1 1 0; min-height: 0; width: 100%;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    touch-action: none;
+    touch-action: none; overflow: hidden;
 }
 .attack-count {
-    margin: 2px 0 0; font-size: clamp(22px, 5.6vw, 32px); font-weight: 800; color: #ffd98a;
+    margin: 2px 0 0; font-size: clamp(22px, 5.6vw, 32px); font-size: clamp(17px, 2.7dvh, 32px);
+    font-weight: 800; color: #ffd98a;
     min-height: 1.3em; text-align: center;
 }
 .role-label {
     margin: 0; padding-bottom: 2px; text-align: center;
-    font-size: clamp(24px, 6vw, 34px); font-weight: 800; color: #fff; flex: none;
+    font-size: clamp(24px, 6vw, 34px); font-size: clamp(18px, 3.2dvh, 34px); font-weight: 800; color: #fff; flex: none;
 }
 
-/* ベル */
+/* ベル（半分の高さ基準で上限を決め、READYボタンやラベルと重ならないようにする） */
 .bell { position: relative; width: min(68vw, 450px); aspect-ratio: 31 / 22; flex: none; }
+@supports (width: 1cqh) {
+    .bell { width: min(92cqw, 58cqh); }
+}
 .bell-shadow {
     position: absolute; left: 6%; bottom: 0; width: 88%; height: 15%;
     border-radius: 50%;
@@ -154,7 +159,7 @@ button { font-family: inherit; cursor: pointer; }
 
 /* 防御パッド */
 .defense-pad {
-    width: min(88vw, 560px); height: min(94%, 460px);
+    width: min(88vw, 560px); height: min(100%, 460px); overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     border-radius: 30px; border: 5px solid transparent;
     transition: background .12s, border-color .12s;
@@ -163,9 +168,12 @@ button { font-family: inherit; cursor: pointer; }
 .defense-pad.held { background: linear-gradient(#24506f, #16334a); border-color: #8fd8ff; color: #cdeeff; }
 .defense-pad.open { background: linear-gradient(#8a352a, #5e1f1a); border-color: #ff8c6e; color: #ffb59f; }
 .defense-pad .shield { width: min(28vw, 118px); height: auto; flex: none; }
-.pad-state { margin: 0; font-size: clamp(32px, 8vw, 46px); font-weight: 800; line-height: 1.15; text-align: center; }
+@supports (height: 1cqh) {
+    .defense-pad .shield { height: min(30cqh, 118px); width: auto; }
+}
+.pad-state { margin: 0; font-size: clamp(32px, 8vw, 46px); font-size: clamp(24px, 4.6dvh, 46px); font-weight: 800; line-height: 1.15; text-align: center; }
 .pad-state.cue { color: #ffe9a3; }
-.pad-count { margin: 0; font-size: clamp(20px, 5vw, 28px); font-weight: 700; }
+.pad-count { margin: 0; font-size: clamp(20px, 5vw, 28px); font-size: clamp(17px, 2.6dvh, 28px); font-weight: 700; }
 .pad-progress {
     width: 72%; height: 20px; margin-top: 8px;
     border-radius: 999px; background: rgba(0,0,0,.35); overflow: hidden;
@@ -187,13 +195,13 @@ button { font-family: inherit; cursor: pointer; }
 .hud-bottom { bottom: 5px; }
 .hud-top { top: 5px; }
 .hud-rotor { transform: rotate(180deg); }
-.hud-score { margin: 0; font-size: clamp(17px, 4.4vw, 24px); color: #e8eef4; line-height: 1.25; }
-.hud-timer { margin: 0; font-size: clamp(34px, 9vw, 52px); font-weight: 800; color: #fff; line-height: 1.1; }
-.hud-round { margin: 0; font-size: clamp(14px, 3.8vw, 19px); color: #b8c7d6; line-height: 1.3; }
+.hud-score { margin: 0; font-size: clamp(17px, 4.4vw, 24px); font-size: clamp(13px, 1.9dvh, 24px); color: #e8eef4; line-height: 1.2; }
+.hud-timer { margin: 0; font-size: clamp(34px, 9vw, 52px); font-size: clamp(26px, 4.2dvh, 52px); font-weight: 800; color: #fff; line-height: 1.05; }
+.hud-round { margin: 0; font-size: clamp(14px, 3.8vw, 19px); font-size: clamp(12px, 1.8dvh, 19px); color: #b8c7d6; line-height: 1.25; }
 #center-band.countdown-mode .hud-cluster { opacity: 0; }
 .countdown-num {
     position: absolute; left: 50%; transform: translateX(-50%);
-    margin: 0; font-size: clamp(84px, 20vh, 160px); font-weight: 800; line-height: 1;
+    margin: 0; font-size: clamp(84px, 20vh, 160px); font-size: clamp(48px, 10.5dvh, 160px); font-weight: 800; line-height: 1;
     color: #ffd95e; text-shadow: 0 4px 18px rgba(0,0,0,.55);
     opacity: 0; pointer-events: none;
 }
@@ -219,3 +227,26 @@ button { font-family: inherit; cursor: pointer; }
 .overlay-title { margin: 0; font-size: clamp(27px, 7vw, 40px); font-weight: 800; text-align: center; line-height: 1.3; }
 .overlay-detail { margin: 0; font-size: clamp(17px, 4.6vw, 22px); text-align: center; line-height: 1.6; white-space: pre-line; color: #4d443a; }
 .match-rotor { transform: rotate(180deg); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+/* ---------- 小さい画面（SE等の短い縦・狭い横）向け最適化 ---------- */
+@media (max-height: 760px) {
+    /* 中央帯を少し広げ、上下HUDが重ならないようにする */
+    #center-band { flex: 1.3 1 0; }
+    .half-inner { padding-top: 2px; padding-bottom: calc(2px + env(safe-area-inset-bottom)); }
+    .instruction { margin-top: 2px; }
+    .ready-btn { min-height: clamp(46px, 6.5dvh, 54px); padding: 8px 26px; }
+    .pad-progress { height: 14px; margin-top: 4px; }
+    .defense-pad { gap: 2px; }
+    .game-title { margin-top: 2vh; }
+    .desc { margin: 12px 0 20px; }
+    .menu { gap: 10px; }
+    .menu-btn { min-height: 52px; padding: 11px 20px; }
+    .panel-inner { padding-top: calc(14px + env(safe-area-inset-top)); }
+}
+@media (max-width: 430px) {
+    .stepper-row { gap: 8px; }
+    .stepper-label { font-size: 16px; }
+    .step-btn { width: 52px; height: 50px; font-size: 26px; }
+    .step-value { min-width: 86px; font-size: 19px; }
+    .game-title { font-size: clamp(36px, 11vw, 74px); }
+}
