@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>DON'T RING! 〜チンするな！〜</title>
+<meta name="description" content="スマホ1台で2人が向かい合う対戦ゲーム。ベルを鳴らす攻撃側と、鳴らさせない防御側の心理戦。">
+<meta name="theme-color" content="#101c26">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DON'T RING!">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app">
+
+    <!-- ============ ホーム ============ -->
+    <section id="screen-home" class="screen panel-screen">
+        <div class="panel-inner">
+            <h1 class="game-title">DON'T RING!</h1>
+            <p class="subtitle">〜 チンするな！〜</p>
+            <p class="desc">スマホ1台で向かい合う2人対戦<br>ベルを鳴らすか、鳴らさせないか</p>
+            <nav class="menu">
+                <button type="button" class="menu-btn" id="btn-free">フリー対戦</button>
+                <button type="button" class="menu-btn" id="btn-five">5ラウンド戦</button>
+                <button type="button" class="menu-btn" id="btn-ten">10ラウンド戦</button>
+                <button type="button" class="menu-btn" id="btn-custom-menu">カスタム設定</button>
+                <button type="button" class="menu-btn" id="btn-howto-menu">遊び方</button>
+                <button type="button" class="menu-btn" id="btn-settings-menu">設定（音・振動）</button>
+            </nav>
+            <p class="note">端末を2人の間に置いて向かい合って遊んでね</p>
+        </div>
+    </section>
+
+    <!-- ============ 遊び方 ============ -->
+    <section id="screen-howto" class="screen panel-screen hidden">
+        <div class="panel-inner">
+            <h2 class="screen-title">遊び方</h2>
+            <div class="howto-body">
+                <h3>【共通】</h3>
+                <p>・端末を2人の間に置き、向かいあって座ります。<br>・毎ラウンド、攻守が交代します。</p>
+                <h3>【防御側】</h3>
+                <p>・画面を押し続けて守ります。指を離すと守りが開きます。<br>
+                   ・最低250msは再び押しても守りは復帰しません（隙が保証されます）。<br>
+                   ・指を離して250ms経過するごとに「解除1回」と数えます。<br>
+                   ・10秒以内に2回解除できれば時間切れで防御側の勝ちです。</p>
+                <h3>【攻撃側】</h3>
+                <p>・守りが開いている一瞬を狙ってベルを1回押します。<br>
+                   ・守られている間押しても鈍い音がするだけ（残り攻撃は5回）。<br>
+                   ・押し続けただけでは鳴りません。離して押し直してください。</p>
+                <p>時間切れまでに解除が足りなければ攻撃側の反則勝ちです。</p>
+            </div>
+            <button type="button" class="menu-btn narrower" id="btn-howto-back">もどる</button>
+        </div>
+    </section>
+
+    <!-- ============ 設定 ============ -->
+    <section id="screen-settings" class="screen panel-screen hidden">
+        <div class="panel-inner">
+            <h2 class="screen-title">設定</h2>
+            <p class="setting-label">音量</p>
+            <input type="range" id="vol-slider" min="0" max="100" value="90" aria-label="音量">
+            <p class="setting-state" id="vol-value">90%</p>
+            <button type="button" class="menu-btn" id="btn-vibration">振動</button>
+            <p class="setting-state" id="vibration-state">振動：オン</p>
+            <button type="button" class="menu-btn" id="btn-cue">防御解除の合図音</button>
+            <p class="setting-state" id="cue-state">合図音：オフ（初期設定）</p>
+            <p class="note">合図音をオンにすると、防御が開いた瞬間に小さな音が出ます。<br>
+               相手への反応の合図になるため初期設定はオフです。<br>
+               ※ iPhoneのSafariでは振動に対応していません（音と表示でお知らせします）。</p>
+            <button type="button" class="menu-btn narrower" id="btn-settings-back">もどる</button>
+        </div>
+    </section>
+
+    <!-- ============ カスタム ============ -->
+    <section id="screen-custom" class="screen panel-screen hidden">
+        <div class="panel-inner">
+            <h2 class="screen-title">カスタム設定</h2>
+            <div class="stepper-row" data-setting="seconds">
+                <span class="stepper-label">制限時間</span>
+                <button type="button" class="step-btn js-minus" aria-label="減らす">−</button>
+                <span class="step-value js-value">10 秒</span>
+                <button type="button" class="step-btn js-plus" aria-label="増やす">+</button>
+            </div>
+            <div class="stepper-row" data-setting="attacks">
+                <span class="stepper-label">攻撃回数</span>
+                <button type="button" class="step-btn js-minus" aria-label="減らす">−</button>
+                <span class="step-value js-value">5 回</span>
+                <button type="button" class="step-btn js-plus" aria-label="増やす">+</button>
+            </div>
+            <div class="stepper-row" data-setting="obligations">
+                <span class="stepper-label">解除義務</span>
+                <button type="button" class="step-btn js-minus" aria-label="減らす">−</button>
+                <span class="step-value js-value">2 回</span>
+                <button type="button" class="step-btn js-plus" aria-label="増やす">+</button>
+            </div>
+            <div class="stepper-row" data-setting="minRelease">
+                <span class="stepper-label">最低解除時間</span>
+                <button type="button" class="step-btn js-minus" aria-label="減らす">−</button>
+                <span class="step-value js-value">250 ms</span>
+                <button type="button" class="step-btn js-plus" aria-label="増やす">+</button>
+            </div>
+            <div class="stepper-row" data-setting="rounds">
+                <span class="stepper-label">ラウンド数</span>
+                <button type="button" class="step-btn js-minus" aria-label="減らす">−</button>
+                <span class="step-value js-value">5 回</span>
+                <button type="button" class="step-btn js-plus" aria-label="増やす">+</button>
+            </div>
+            <p class="custom-error hidden" id="custom-error"></p>
+            <button type="button" class="menu-btn danger" id="btn-custom-start">この設定で対戦開始</button>
+            <button type="button" class="menu-btn narrower" id="btn-custom-back">もどる</button>
+        </div>
+    </section>
+
+    <!-- ============ 対戦 ============ -->
+    <section id="screen-battle" class="screen hidden" aria-label="対戦画面">
+        <div class="half" id="half-top" data-side="Top">
+            <div class="half-inner">
+                <p class="instruction js-instruction"></p>
+                <div class="ready-row">
+                    <button type="button" class="ready-btn js-ready hidden">READY</button>
+                </div>
+                <div class="bell-zone js-bell-zone">
+                    <div class="bell js-bell" aria-hidden="true">
+                        <div class="bell-shadow"></div>
+                        <div class="bell-base"></div>
+                        <div class="bell-dome"></div>
+                        <div class="bell-stem"></div>
+                        <div class="bell-knob"></div>
+                        <div class="bell-ring"></div>
+                    </div>
+                    <p class="attack-count js-attack-count"></p>
+                </div>
+                <div class="defense-zone js-defense-zone hidden">
+                    <div class="defense-pad js-defense-pad">
+                        <svg class="shield js-shield-closed" viewBox="0 0 100 100" aria-hidden="true">
+                            <path d="M50 4 L90 18 V46 C90 70 68 88 50 96 C32 88 10 70 10 46 V18 Z" fill="#7cc7f5"/>
+                        </svg>
+                        <svg class="shield js-shield-open hidden" viewBox="0 0 100 100" aria-hidden="true">
+                            <path d="M50 4 L90 18 V46 C90 70 68 88 50 96 C32 88 10 70 10 46 V18 Z" fill="#ff8c6e"/>
+                            <rect x="44" y="26" width="12" height="44" rx="3" fill="#5e1f1a"/>
+                        </svg>
+                        <p class="pad-state js-pad-state">押さえて！</p>
+                        <p class="pad-count js-pad-count">解除 0 / 2</p>
+                        <div class="pad-progress js-pad-progress"><div class="pad-progress-fill js-pad-progress-fill"></div></div>
+                    </div>
+                </div>
+                <p class="role-label js-role-label"></p>
+            </div>
+        </div>
+
+        <div id="center-band">
+            <div class="hud-cluster hud-bottom">
+                <p class="hud-score js-score-bottom"></p>
+                <p class="hud-timer js-timer-bottom"></p>
+                <p class="hud-round js-round-bottom"></p>
+            </div>
+            <div class="hud-cluster hud-top">
+                <div class="hud-rotor">
+                    <p class="hud-score js-score-top"></p>
+                    <p class="hud-timer js-timer-top"></p>
+                    <p class="hud-round js-round-top"></p>
+                </div>
+            </div>
+            <p class="countdown-num countdown-bottom js-countdown-bottom"></p>
+            <div class="countdown-rotor"><p class="countdown-num js-countdown-top"></p></div>
+        </div>
+
+        <div class="half" id="half-bottom" data-side="Bottom">
+            <div class="half-inner">
+                <p class="instruction js-instruction"></p>
+                <div class="ready-row">
+                    <button type="button" class="ready-btn js-ready hidden">READY</button>
+                </div>
+                <div class="bell-zone js-bell-zone">
+                    <div class="bell js-bell" aria-hidden="true">
+                        <div class="bell-shadow"></div>
+                        <div class="bell-base"></div>
+                        <div class="bell-dome"></div>
+                        <div class="bell-stem"></div>
+                        <div class="bell-knob"></div>
+                        <div class="bell-ring"></div>
+                    </div>
+                    <p class="attack-count js-attack-count"></p>
+                </div>
+                <div class="defense-zone js-defense-zone hidden">
+                    <div class="defense-pad js-defense-pad">
+                        <svg class="shield js-shield-closed" viewBox="0 0 100 100" aria-hidden="true">
+                            <path d="M50 4 L90 18 V46 C90 70 68 88 50 96 C32 88 10 70 10 46 V18 Z" fill="#7cc7f5"/>
+                        </svg>
+                        <svg class="shield js-shield-open hidden" viewBox="0 0 100 100" aria-hidden="true">
+                            <path d="M50 4 L90 18 V46 C90 70 68 88 50 96 C32 88 10 70 10 46 V18 Z" fill="#ff8c6e"/>
+                            <rect x="44" y="26" width="12" height="44" rx="3" fill="#5e1f1a"/>
+                        </svg>
+                        <p class="pad-state js-pad-state">押さえて！</p>
+                        <p class="pad-count js-pad-count">解除 0 / 2</p>
+                        <div class="pad-progress js-pad-progress"><div class="pad-progress-fill js-pad-progress-fill"></div></div>
+                    </div>
+                </div>
+                <p class="role-label js-role-label"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ ラウンド結果 ============ -->
+    <div id="overlay-result" class="overlay hidden">
+        <div class="overlay-card">
+            <h2 class="overlay-title" id="result-title"></h2>
+            <p class="overlay-detail" id="result-detail"></p>
+            <button type="button" class="menu-btn" id="btn-next-round">次のラウンドへ</button>
+            <button type="button" class="menu-btn narrower" id="btn-result-home">ホームへ</button>
+        </div>
+    </div>
+
+    <!-- ============ マッチ結果 ============ -->
+    <div id="overlay-match" class="overlay hidden">
+        <div class="overlay-card">
+            <div class="match-rotor">
+                <h2 class="overlay-title" id="match-title-top"></h2>
+                <p class="overlay-detail" id="match-detail-top"></p>
+            </div>
+            <h2 class="overlay-title" id="match-title-bottom"></h2>
+            <p class="overlay-detail" id="match-detail-bottom"></p>
+            <button type="button" class="menu-btn" id="btn-rematch">もう一度対戦</button>
+            <button type="button" class="menu-btn narrower" id="btn-match-home">ホームへ</button>
+        </div>
+    </div>
+
+    <!-- ============ 中断 ============ -->
+    <div id="overlay-interrupt" class="overlay hidden">
+        <div class="overlay-card">
+            <h2 class="overlay-title">対戦が中断されました</h2>
+            <p class="overlay-detail">画面がロックされたか、アプリが背面になったため<br>このラウンドは得点なしで止まっています。</p>
+            <button type="button" class="menu-btn" id="btn-resume">同じ役割で再戦</button>
+            <button type="button" class="menu-btn narrower" id="btn-interrupt-home">ホームへ戻る</button>
+        </div>
+    </div>
+
+</main>
+<script src="core.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
