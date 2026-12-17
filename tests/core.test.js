@@ -9,9 +9,11 @@ const { DontRingSettings, RoundEngine, MatchManager, GamePhase, DefenseState, Ph
 
 const DEF = 10, ATK = 20;
 
+// 時刻検証付きテストは従来どおり250ms設定で固定する（既定値変更に影響されないように）
+const SETTINGS_250 = new DontRingSettings(10000, 5, 2, 250);
 function createReady(nowMs = 1000) {
     const e = new RoundEngine();
-    e.startRound(DontRingSettings.DEFAULT.clone(), PlayerSlot.BottomPlayer, PhysicalSide.Bottom,
+    e.startRound(SETTINGS_250.clone(), PlayerSlot.BottomPlayer, PhysicalSide.Bottom,
         PlayerSlot.TopPlayer, PhysicalSide.Top, nowMs);
     return e;
 }
@@ -34,7 +36,7 @@ test('default settings are valid with spec values', () => {
     assert.equal(s.RoundDurationMs, 10000);
     assert.equal(s.AttackCount, 5);
     assert.equal(s.ReleaseObligations, 2);
-    assert.equal(s.MinReleaseMs, 250);
+    assert.equal(s.MinReleaseMs, 0);
     assert.equal(s.isValid, true);
 });
 test('out of range settings are invalid', () => {
@@ -44,7 +46,8 @@ test('out of range settings are invalid', () => {
     assert.equal(new DontRingSettings(10000, 21, 2, 250).isValid, false);
     assert.equal(new DontRingSettings(10000, 5, 0, 250).isValid, false);
     assert.equal(new DontRingSettings(10000, 5, 6, 250).isValid, false);
-    assert.equal(new DontRingSettings(10000, 5, 2, 149).isValid, false);
+    assert.equal(new DontRingSettings(10000, 5, 2, -50).isValid, false);
+    assert.equal(new DontRingSettings(10000, 5, 2, 0).isValid, true);
     assert.equal(new DontRingSettings(10000, 5, 2, 501).isValid, false);
     assert.equal(new DontRingSettings(5000, 1, 1, 150).isValid, true);
     assert.equal(new DontRingSettings(30000, 20, 5, 500).isValid, true);

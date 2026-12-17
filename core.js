@@ -58,11 +58,11 @@
     DontRingSettings.MinReleaseObligations = 1;
     DontRingSettings.MaxReleaseObligations = 5;
     DontRingSettings.DefaultReleaseObligations = 2;
-    DontRingSettings.MinMinReleaseMs = 150;
+    DontRingSettings.MinMinReleaseMs = 0;
     DontRingSettings.MaxMinReleaseMs = 500;
-    DontRingSettings.DefaultMinReleaseMs = 250;
+    DontRingSettings.DefaultMinReleaseMs = 0;
 
-    DontRingSettings.DEFAULT = new DontRingSettings(10000, 5, 2, 250);
+    DontRingSettings.DEFAULT = new DontRingSettings(10000, 5, 2, 0);
 
     DontRingSettings.prototype.clone = function () {
         return new DontRingSettings(this.RoundDurationMs, this.AttackCount, this.ReleaseObligations, this.MinReleaseMs);
@@ -75,8 +75,8 @@
             errors.push('攻撃回数は1〜20回の範囲で指定してください。');
         if (this.ReleaseObligations < 1 || this.ReleaseObligations > 5)
             errors.push('解除義務は1〜5回の範囲で指定してください。');
-        if (this.MinReleaseMs < 150 || this.MinReleaseMs > 500)
-            errors.push('最低解除時間は150〜500msの範囲で指定してください。');
+        if (this.MinReleaseMs < 0 || this.MinReleaseMs > 500)
+            errors.push('最低解除時間は0〜500msの範囲で指定してください。');
         if (this.ReleaseObligations * this.MinReleaseMs >= this.RoundDurationMs)
             errors.push('解除義務×最低解除時間が制限時間以上になる設定はできません。');
         return errors;

@@ -22,7 +22,7 @@
     const STORE_KEY = 'dontring.settings.v1';
     const store = {
         volume: 0.9, vibration: true, cue: false,
-        customSeconds: 10, customAttacks: 5, customObligations: 2, customMinRelease: 250, customRounds: 5,
+        customSeconds: 10, customAttacks: 5, customObligations: 2, customMinRelease: 0, customRounds: 5,
         load() {
             try {
                 const raw = localStorage.getItem(STORE_KEY);
@@ -169,7 +169,7 @@
         seconds:    { min: 5,   max: 30,  step: 1,  unit: ' 秒', get: () => store.customSeconds,    set: v => { store.customSeconds = v; } },
         attacks:    { min: 1,   max: 20,  step: 1,  unit: ' 回', get: () => store.customAttacks,    set: v => { store.customAttacks = v; } },
         obligations:{ min: 1,   max: 5,   step: 1,  unit: ' 回', get: () => store.customObligations,set: v => { store.customObligations = v; } },
-        minRelease: { min: 150, max: 500, step: 50, unit: ' ms', get: () => store.customMinRelease, set: v => { store.customMinRelease = v; } },
+        minRelease: { min: 0, max: 500, step: 50, unit: ' ms', get: () => store.customMinRelease, set: v => { store.customMinRelease = v; } },
         rounds:     { min: 1,   max: 10,  step: 1,  unit: ' 回', get: () => store.customRounds,     set: v => { store.customRounds = v; } }
     };
     const customErrorEl = $('custom-error');
